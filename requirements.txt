@@ -5,12 +5,20 @@ jinja2
 
 pydantic-settings
 
+#LLM client (NVIDIA NIM / OpenAI-compatible)
+openai
+
 #data source
 psycopg[binary, pool] #database service
 pypdf
 python-docx
 httpx
 
+#cloud azure
+azure-storage-blob
+
+#Google  API connect
+google-genai
 
 #Langchain Orchestration
 langgraph
@@ -22,4 +30,4 @@ pinecone
 python-dotenv
 
 #Agent Observability
-glassflow-rius
+glassflow-rius[langchain,openai]
