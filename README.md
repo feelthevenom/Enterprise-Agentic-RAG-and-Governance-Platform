@@ -8,3 +8,11 @@ Create a .venv
 Activate the .venv
 
     source .venv/Script/activate
+
+# Setup environment
+
+check the .env.example file and add the right values and API keys.
+
+initialize the database first
+
+    python sctipys/init_db.py
