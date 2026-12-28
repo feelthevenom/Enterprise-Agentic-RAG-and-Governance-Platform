@@ -1,1 +1,25 @@
-langchain
+#API
+fastapi
+uvicorn[standard]
+jinja2
+
+pydantic-settings
+
+#data source
+psycopg[binary, pool] #database service
+pypdf
+python-docx
+httpx
+
+
+#Langchain Orchestration
+langgraph
+
+#vector storage
+pinecone
+
+#env
+python-dotenv
+
+#Agent Observability
+glassflow-rius
