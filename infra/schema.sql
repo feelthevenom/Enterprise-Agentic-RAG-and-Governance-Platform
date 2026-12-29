@@ -1,6 +1,6 @@
 CREATE TABLE IF NOT EXISTS documents (
  id uuid PRIMARY KEY, tenant_id text NOT NULL, title text NOT NULL, owner_sub text NOT NULL,
- allowed_groups text[] NOT NULL, s3_key text NOT NULL UNIQUE,
+ allowed_groups text[] NOT NULL, blob_key text NOT NULL UNIQUE,
  status text NOT NULL CHECK(status IN ('pending','processing','ready','failed','retired')),
  current_version integer NOT NULL DEFAULT 1, created_at timestamptz NOT NULL DEFAULT now()
 );

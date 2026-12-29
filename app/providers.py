@@ -1,9 +1,32 @@
 from functools import lru_cache
+from azure.storage.blob import BlobServiceClient, ContainerClient
 from google import genai
 from google.genai import types
 from openai import OpenAI
 from app.config import settings
 from app.observability import trace
+
+
+@lru_cache
+def blob_service_client() -> BlobServiceClient:
+    s = settings()
+    if not s.azure_storage_account_name or not s.azure_storage_account_key:
+        raise ValueError(
+            "Set AZURE_STORAGE_ACCOUNT_NAME and AZURE_STORAGE_ACCOUNT_KEY in your environment."
+        )
+    account_url = f"https://{s.azure_storage_account_name}.blob.core.windows.net"
+    return BlobServiceClient(
+        account_url=account_url,
+        credential=s.azure_storage_account_key,
+    )
+
+
+@lru_cache
+def container_client() -> ContainerClient:
+    s = settings()
+    if not s.azure_storage_container_name:
+        raise ValueError("Set AZURE_STORAGE_CONTAINER_NAME in your environment.")
+    return blob_service_client().get_container_client(s.azure_storage_container_name)
 
 
 @lru_cache
