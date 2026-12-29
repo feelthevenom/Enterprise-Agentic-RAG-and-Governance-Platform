@@ -3,6 +3,7 @@ import logging
 import time
 from functools import lru_cache
 from pinecone import Pinecone, ServerlessSpec
+from pinecone.errors.exceptions import ConflictError, NotFoundError
 from app.config import settings
 
 
@@ -15,25 +16,21 @@ def index():
     s = settings()
     if not s.pinecone_api_key:
         raise RuntimeError("PINECONE_API_KEY is missing from .env")
-    if not s.pinecone_index_name:
-        raise RuntimeError("PINECONE_INDEX_NAME is missing from .env")
+    name = (s.pinecone_index_name or s.pinecone_index_host).strip()
+    if not name:
+        raise RuntimeError("PINECONE_INDEX_NAME (or PINECONE_INDEX_HOST) is missing from .env")
     pc = Pinecone(api_key=s.pinecone_api_key)
-    name = s.pinecone_index_name
     # Describe rather than list: avoids listing every index and works for existing indexes.
     try:
         info = pc.describe_index(name)
-    except Exception as exc:
-        # Only create on an actual 404; never hide auth/network failures.
-        if getattr(exc, 'status', None) != 404:
-            raise
+    except NotFoundError:
         log.info('Creating Pinecone index %s (dimension=%d, metric=cosine)', name, s.embed_dim)
         try:
             pc.create_index(name=name, dimension=s.embed_dim, metric='cosine',
-                spec=ServerlessSpec(cloud=s.pinecone_cloud, region=s.pinecone_region))
-        except Exception as create_exc:
+                spec=ServerlessSpec(cloud=s.pinecone_cloud.lower(), region=s.pinecone_region))
+        except ConflictError:
             # Another process may have created the index concurrently.
-            if getattr(create_exc, 'status', None) != 409:
-                raise
+            pass
         info = pc.describe_index(name)
     if int(info.dimension) != s.embed_dim:
         raise ValueError(f'Pinecone index {name} dimension={info.dimension}, expected {s.embed_dim}. '
@@ -67,3 +64,18 @@ def search(tenant, vector, groups, owner, limit=5):
 def delete_document(tenant, ids):
     if ids:
         index().delete(ids=ids, namespace=namespace(tenant))
+
+
+@trace("delete_documents")
+def delete_documents(tenant, document_ids=None):
+    """Delete all vectors for a tenant, or vectors belonging to specific documents."""
+    target_namespace = namespace(tenant)
+    if document_ids is None:
+        index().delete(delete_all=True, namespace=target_namespace)
+        return
+    ids = [str(document_id) for document_id in document_ids]
+    for start in range(0, len(ids), 100):
+        index().delete(
+            filter={'document_id': {'$in': ids[start:start + 100]}},
+            namespace=target_namespace,
+        )

@@ -20,6 +20,7 @@ class Settings(BaseSettings):
     # Pinecone
     pinecone_api_key: str = ''
     pinecone_index_name: str = ''
+    pinecone_index_host: str = ''
     pinecone_cloud: str = ''
     pinecone_region: str = ''
     pinecone_ready_timeout: int = 180

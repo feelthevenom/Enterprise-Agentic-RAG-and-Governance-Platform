@@ -22,15 +22,24 @@ def guard(s): return {'question':check_input(s['question'])}
 
 
 # Retrieve relevant passages from the vector storage 
-@trace("retrieve")
-def retrieve(s):
-    p=s['principal']
+def retrieve_passages(p,question,prior_history=None):
     # Include the most recent user question for short follow-ups such as 'summarize that'.
-    prior_questions=[m['content'] for m in s.get('history',[]) if m['role']=='user']
-    query=(prior_questions[-1]+'\nFollow-up: '+s['question']) if prior_questions else s['question']
+    prior_questions=[m['content'] for m in (prior_history or []) if m['role']=='user']
+    query=(prior_questions[-1]+'\nFollow-up: '+question) if prior_questions else question
     hits=search(p.tenant,embed(query),p.groups,p.subject)
     hits=[h for h in hits if h['score']>=settings().min_relevance]
     sources=[{'index':i+1,'document_id':h['metadata'].get('document_id',''),'title':h['metadata'].get('title',''), 'page':h['metadata'].get('page',1),'excerpt':h['metadata'].get('text','')[:320]} for i,h in enumerate(hits)]
+    return hits,sources
+
+
+# Format retrieved passages as numbered evidence for the answer prompt.
+def format_evidence(passages):
+    return '\n\n'.join(f'[{i+1}] {h["metadata"].get("title", "Document")}, page {h["metadata"].get("page",1)}: {h["metadata"].get("text", "")}' for i,h in enumerate(passages))
+
+
+@trace("retrieve")
+def retrieve(s):
+    hits,sources=retrieve_passages(s['principal'],s['question'],s.get('history',[]))
     return {'passages':hits,'sources':sources}
 
 
@@ -45,7 +54,7 @@ def no_evidence(s): return {'answer':'I could not find supporting evidence in do
 # Agument the data and generate a new passage using LLM
 @trace("generate")
 def generate(s):
-    evidence='\n\n'.join(f'[{i+1}] {h["metadata"].get("title", "Document")}, page {h["metadata"].get("page",1)}: {h["metadata"].get("text", "")}' for i,h in enumerate(s['passages']))
+    evidence=format_evidence(s['passages'])
     return {'answer':answer(s['question'],evidence,s.get('history',[])),'status':'answered'}
 
 
