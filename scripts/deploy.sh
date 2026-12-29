@@ -16,6 +16,7 @@ if [[ ! -f "$ENV_FILE" ]]; then
   echo "ERROR: Missing environment file: $ENV_FILE" >&2
   exit 1
 fi
+ENV_FILE="$(readlink -f "$ENV_FILE")"
 
 PREVIOUS_IMAGE="$(docker inspect --format '{{.Config.Image}}' "$CONTAINER_NAME" 2>/dev/null || true)"
 
@@ -30,10 +31,13 @@ docker rm -f "$CONTAINER_NAME" >/dev/null 2>&1 || true
 
 start_container() {
   local image="$1"
+  # Mount the .env file so python-dotenv/pydantic-settings parse it exactly as
+  # in local development (Docker's --env-file rejects spaces around '=' and
+  # does not unquote values).
   docker run -d \
     --name "$CONTAINER_NAME" \
     --restart unless-stopped \
-    --env-file "$ENV_FILE" \
+    -v "${ENV_FILE}:/app/.env:ro" \
     -p "${HOST_PORT}:8000" \
     --log-opt max-size=10m \
     --log-opt max-file=3 \
