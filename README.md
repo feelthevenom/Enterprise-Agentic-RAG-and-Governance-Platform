@@ -67,19 +67,8 @@ The pipeline in `.github/workflows/ci-cd.yml` implements the architecture in
 This pipeline was provisioned and verified end-to-end on the Azure VM (CI, ACR
 image push, container deployment, SSE chat and `/health` all passed).
 
-### Current status: Azure VM paused (deallocated)
 
-The Azure VM is **deallocated** to avoid using Azure credits while the project is
-not being actively deployed. The VM, ACR, self-hosted runner registration, OIDC
-configuration, and workflow remain in place and are ready to re-enable.
-
-- **CI still runs** on every push to `main`.
-- **Azure Build & Push and Deploy are skipped** while the repository variable
-  `DEPLOY_ENABLED` is `false` (its current value), so pushes stay green without
-  starting any Azure compute.
-- Once the VM is started again, the same static public IP and runner return.
-
-### Re-enabling deployment
+### Enabling deployment
 
 1. Start the VM (deallocation stopped compute billing; disks/IP/ACR remain):
    ```bash
@@ -95,14 +84,12 @@ configuration, and workflow remain in place and are ready to re-enable.
      --repo feelthevenom/Enterprise-Agentic-RAG-and-Governance-Platform
    ```
 3. Push to `main` (or **Actions -> CI/CD - Enterprise Agentic RAG on Azure ->
-   Run workflow -> deploy: true**). To pause again, run
-   `az vm deallocate -g rg-enterprise-rag -n enterprise-rag-vm` and set
-   `DEPLOY_ENABLED` back to `false`.
+   Run workflow -> deploy: true**).
 
 ### Production when VM is running
 
-- App URL: http://172.198.77.164/
-- Health check: http://172.198.77.164/health
+- App URL: http://[IP_ADDRESS]
+- Health check: http://[IP_ADDRESS]/health
 - Azure resources (resource group `rg-enterprise-rag`, region `indiasouthcentral`):
   - ACR: `enterpriseragacr2026` (Basic)
   - VM: `enterprise-rag-vm` (Standard_B2s, Ubuntu 24.04, Docker + GitHub self-hosted runner)
