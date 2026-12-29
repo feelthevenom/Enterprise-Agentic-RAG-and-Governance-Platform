@@ -6,6 +6,12 @@ on:
   pull_request:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      deploy:
+        description: "Build, push to ACR, and deploy to the Azure VM (VM must be running)"
+        required: false
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -62,10 +68,13 @@ jobs:
         run: python -m pytest -q test/test_ci_smoke.py
 
   # 2. Continuous Delivery: build Docker image and push to Azure Container Registry
+  # Azure delivery is paused while the VM is deallocated to avoid cloud charges.
+  # Enable it with repository variable DEPLOY_ENABLED=true (or run the workflow
+  # manually with the deploy input checked after starting the VM).
   build-and-push:
     name: Build & Push Docker image to ACR
     needs: ci
-    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && (vars.DEPLOY_ENABLED == 'true' || inputs.deploy == true)
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -103,7 +112,7 @@ jobs:
   deploy:
     name: Deploy on Azure VM
     needs: build-and-push
-    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && (vars.DEPLOY_ENABLED == 'true' || inputs.deploy == true)
     runs-on: [self-hosted, linux, enterprise-rag]
     permissions:
       contents: read
